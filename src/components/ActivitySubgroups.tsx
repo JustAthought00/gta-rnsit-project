@@ -9,8 +9,10 @@ import { Button } from './ui/button';
 export function ActivitySubgroup({activity, userId, joined}: {
   activity: Tables<'activities'>; userId?: string; joined: boolean;
 }) {
+  const cache = useQueryClient();
   const club = useQuery({
     queryKey: ['subgroup-club', activity.chat_club_id],
+    enabled: !!activity.chat_club_id,
     queryFn: async () => {
       const {data,error} = await supabase.from('official_clubs').select('name,department').eq('id',activity.chat_club_id!).single();
       if (error) throw error;
@@ -31,17 +33,50 @@ export function ActivitySubgroup({activity, userId, joined}: {
 
     },
   });
+  const management = useMutation({
+    mutationFn: async ({action,reason}: {action:'close'|'reopen'|'delete';reason?:string}) => {
+      const {error} = await supabase.rpc('manage_activity_chat',{target:activity.id,action,reason});
+      if (error) throw error;
+    },
+    onError: error => toast.error(error.message || 'Could not update the chat.'),
+    onSuccess: () => toast.success('Activity chat updated.'),
+    onSettled: async () => {
+      await Promise.all([
+        cache.invalidateQueries({queryKey:['subgroup-review',activity.id]}),
+        cache.invalidateQueries({queryKey:['chat-messages']}),
+      ]);
+    },
+  });
+  function deleteChat() {
+    const reason = window.prompt('Why are you deleting this activity chat?');
+    if (reason === null) return;
+    if (!reason.trim() || reason.trim().length > 500) {
+      toast.error('Enter a reason of up to 500 characters.');
+      return;
+    }
+    if (window.confirm('Permanently delete this activity chat and all its messages?')) {
+      management.mutate({action:'delete',reason:reason.trim()});
+    }
+  }
   const state = review.data?.state;
   const status = review.data?.status;
   return <section className="space-y-2 rounded-md border p-3">
     <h3 className="font-semibold">Activity chat · {activity.chat_name}</h3>
     {club.data && <p>Requested club · {club.data.name} · {club.data.department}</p>}
+    {!activity.chat_club_id && <p>Independent event</p>}
     {review.isError && <p role="alert">Could not check chat access.</p>}
     {activity.approval_status === 'pending' && <p>Awaiting professor review.</p>}
     {state === 'waiting' && <p>Awaiting confirmation from club leadership.</p>}
     {state === 'rejected' && <p>The club declined this affiliation.</p>}
     {state === 'approved' && status === 'deleted' && <p>This activity chat was deleted by club leadership.</p>}
-    {state === 'approved' && status !== 'deleted' && userId && <ClubChat clubId={activity.chat_club_id!} activityId={activity.id} userId={userId} moderator={false} readOnly={status === 'closed'} exists />}
+    {state === 'approved' && !activity.chat_club_id && status !== 'deleted' && userId && [activity.user_id,activity.requested_reviewer_id].includes(userId) &&
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" disabled={management.isPending} onClick={() => management.mutate({action:status === 'closed' ? 'reopen' : 'close'})}>
+          {status === 'closed' ? 'Reopen chat' : 'Close chat'}
+        </Button>
+        <Button size="sm" variant="destructive" disabled={management.isPending} onClick={deleteChat}>Delete chat</Button>
+      </div>}
+    {state === 'approved' && status !== 'deleted' && userId && <ClubChat clubId={activity.chat_club_id ?? ''} activityId={activity.id} userId={userId} moderator={false} readOnly={status === 'closed'} exists />}
   </section>;
 }
 

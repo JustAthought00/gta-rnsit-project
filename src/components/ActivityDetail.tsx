@@ -661,6 +661,8 @@ const ActivityDetail = () => {
             ends_at: dbActivity.ends_at,
             resource_links: dbActivity.resource_links,
             registration_url: dbActivity.registration_url,
+            approval_club_id: dbActivity.approval_club_id,
+            requested_club_reviewer_id: dbActivity.requested_club_reviewer_id,
             chat_name: dbActivity.chat_name,
             chat_club_id: dbActivity.chat_club_id,
             requested_reviewer_id: dbActivity.requested_reviewer_id,

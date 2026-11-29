@@ -21,7 +21,7 @@ export type Database = {
         Relationships: []
       }
       activity_chat_messages: {
-        Row: { id: string; activity_id: string; club_id: string; reviewer_id: string; sender_id: string; body: string; created_at: string }
+        Row: { id: string; activity_id: string; club_id: string | null; reviewer_id: string; sender_id: string; body: string; created_at: string }
         Insert: { activity_id: string; body: string }
         Update: never
         Relationships: [{
@@ -96,6 +96,8 @@ export type Database = {
           photo_url: string | null
           registration_url: string | null
           resource_links: { label: string; url: string }[]
+          approval_club_id: string | null
+          requested_club_reviewer_id: string | null
           chat_name: string | null
           chat_club_id: string | null
           requested_reviewer_id: string | null
@@ -121,6 +123,8 @@ export type Database = {
           photo_url?: string | null
           registration_url?: string | null
           resource_links?: { label: string; url: string }[]
+          approval_club_id?: string | null
+          requested_club_reviewer_id?: string | null
           chat_name?: string | null
           chat_club_id?: string | null
           requested_reviewer_id?: string | null
@@ -146,6 +150,8 @@ export type Database = {
           photo_url?: string | null
           registration_url?: string | null
           resource_links?: { label: string; url: string }[]
+          approval_club_id?: string | null
+          requested_club_reviewer_id?: string | null
           chat_name?: string | null
           chat_club_id?: string | null
           requested_reviewer_id?: string | null

@@ -107,6 +107,7 @@ const TeacherDashboard = () => {
       .from('activities')
       .select('*')
       .eq('approval_status', 'pending')
+      .is('requested_club_reviewer_id', null)
       .neq('user_id', teacherId)
       .or(`requested_reviewer_id.is.null,requested_reviewer_id.eq.${teacherId}`)
       .order('created_at', { ascending: false });

@@ -1,3 +1,4 @@
+import ClubEventReviews from './ClubEventReviews';
 import { ClubSubgroups } from './ActivitySubgroups';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -67,6 +68,7 @@ export default function OfficialClubs({ userId }: { userId?: string }) {
       const head = mine.some(a => a.position === 'head');
       return <div key={club.id} className="border-t pt-3 space-y-2">
         <h3 className="font-medium">{club.name} · {club.department}</h3>
+        {userId && head && <ClubEventReviews clubId={club.id} userId={userId} />}
         {userId && mine.length > 0 && <ClubChat key={userId} clubId={club.id} userId={userId}
           exists={clubs.data.chats.some(chat => chat.club_id === club.id)} moderator={faculty || head} />}
         {userId && mine.length > 0 && clubs.data.chats.some(chat => chat.club_id === club.id) &&

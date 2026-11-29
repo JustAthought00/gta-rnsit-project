@@ -55,7 +55,7 @@ Database migration `20261121095845_enforce_direct_message_consent.sql` is live. 
 
 - [x] Restrict both membership lookup functions to the signed-in user's own status. Verified anonymous execute grants were removed.
 - [x] Verify community listing, join requests, owner approval, and accepted members reading and posting group messages using database roles in a rolled-back transaction.
-- [~] Revoked unnecessary API execution grants from security-definer trigger functions and fixed the mutable peer-matching search path. Review the remaining intentionally callable functions and the security advisor findings before release.
+- [x] Revoked unnecessary API execution grants from security-definer trigger functions and fixed the mutable peer-matching search path. Reviewed the remaining callable functions. Community counts expose accepted-member totals, and the department approval, external-registration, and membership functions check the caller.
 
 ### 6. Check authentication configuration — high
 

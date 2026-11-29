@@ -21,6 +21,12 @@ interface ActivityToEdit {
   group_name?: string | null;
   photo_url?: string | null;
   deadline?: string | null;
+  ends_at?: string | null;
+  registration_url?: string | null;
+  resource_links?: { label: string; url: string }[];
+  chat_name?: string | null;
+  chat_club_id?: string | null;
+  requested_reviewer_id?: string | null;
 }
 
 interface AddActivityModalProps {
@@ -42,7 +48,14 @@ const emptyForm = {
   organizerType: 'individual',
   groupName: '',
   photoUrl: '',
-  deadline: ''
+  chatRequested: false,
+  clubId: '',
+  chatName: '',
+  external: false,
+  registrationUrl: '',
+  resources: [] as { label: string; url: string }[],
+  deadline: '',
+  endsAt: ''
 };
 
 // deadline is stored as timestamptz (UTC ISO from PostgREST) but the
@@ -62,10 +75,32 @@ const AddActivityModal = ({ isOpen, onClose, onActivityAdded, activityToEdit }: 
   const [isLoading, setIsLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState(emptyForm);
+  const [reviewerId, setReviewerId] = useState('');
+  const [faculty, setFaculty] = useState<{ user_id: string; full_name: string; department: string | null }[]>([]);
+  const [clubs, setClubs] = useState<{ id: string; name: string; department: string }[]>([]);
+  const [clubError, setClubError] = useState(false);
+  const [facultyError, setFacultyError] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    setReviewerId(activityToEdit?.requested_reviewer_id ?? '');
+    setFacultyError(false);
+    const loadFaculty = async () => {
+      const [{ data: directory, error: directoryError }, { data: profiles, error: profileError }, { data: { user } }] = await Promise.all([
+        supabase.from('teachers').select('user_id,full_name,department').order('full_name'),
+        supabase.from('profiles').select('user_id').eq('role', 'teacher'),
+        supabase.auth.getUser(),
+      ]);
+      if (directoryError || profileError) { setFacultyError(true); setFaculty([]); return; }
+      const active = new Set(profiles?.map(profile => profile.user_id));
+      setFaculty((directory ?? []).filter(teacher => active.has(teacher.user_id) && teacher.user_id !== user?.id));
+    };
+    void loadFaculty();
+    let active = true;
+    void supabase.rpc('activity_chat_clubs').then(({data,error}) => {
+      if (active) { setClubs(data ?? []); setClubError(!!error); }
+    });
     if (activityToEdit) {
       setFormData({
         title: activityToEdit.title || '',
@@ -79,11 +114,19 @@ const AddActivityModal = ({ isOpen, onClose, onActivityAdded, activityToEdit }: 
         organizerType: activityToEdit.organizer_type === 'group' ? 'group' : 'individual',
         groupName: activityToEdit.group_name || '',
         photoUrl: activityToEdit.photo_url || '',
-        deadline: utcToLocalInput(activityToEdit.deadline)
+        chatRequested: !!activityToEdit.chat_name,
+        clubId: activityToEdit.chat_club_id ?? '',
+        chatName: activityToEdit.chat_name ?? '',
+        external: !!activityToEdit.registration_url,
+        registrationUrl: activityToEdit.registration_url || '',
+        resources: activityToEdit.resource_links || [],
+        deadline: utcToLocalInput(activityToEdit.deadline),
+        endsAt: utcToLocalInput(activityToEdit.ends_at)
       });
     } else {
       setFormData(emptyForm);
     }
+    return () => { active = false; };
   }, [isOpen, activityToEdit]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -144,6 +187,13 @@ const AddActivityModal = ({ isOpen, onClose, onActivityAdded, activityToEdit }: 
         .maybeSingle();
       const isTeacher = profileData?.role === 'teacher';
 
+      const start = new Date(`${formData.date}T${formData.time}`);
+      const end = formData.endsAt ? new Date(formData.endsAt) : null;
+      if (end && (Number.isNaN(end.getTime()) || end <= start || end <= new Date())) {
+        toast.error('The event end must be after its start and in the future.');
+        return;
+      }
+
       const payload = {
         title: formData.title,
         description: formData.description,
@@ -156,22 +206,30 @@ const AddActivityModal = ({ isOpen, onClose, onActivityAdded, activityToEdit }: 
         organizer_type: formData.organizerType,
         group_name: formData.organizerType === 'group' && formData.groupName.trim() ? formData.groupName.trim() : null,
         photo_url: formData.photoUrl || null,
-        deadline: formData.deadline ? new Date(formData.deadline).toISOString() : null
+        deadline: formData.deadline ? new Date(formData.deadline).toISOString() : null,
+        ends_at: end?.toISOString() ?? null,
+        registration_url: formData.external ? formData.registrationUrl.trim() : null,
+        resource_links: formData.resources.map(({label,url}) => ({ label: label.trim(), url: url.trim() })),
+        chat_club_id: formData.chatRequested ? formData.clubId : null,
+        chat_name: formData.chatRequested ? formData.chatName.trim() : null,
+        requested_reviewer_id: reviewerId || null
       };
 
-      const { error } = isEditing
-        ? await supabase.from('activities').update(payload).eq('id', activityToEdit!.id).eq('user_id', user.id)
-        : await supabase.from('activities').insert({ user_id: user.id, approval_status: isTeacher ? 'approved' : 'pending', ...payload });
+      const { data, error } = isEditing
+        ? await supabase.from('activities').update(payload).eq('id', activityToEdit!.id).eq('user_id', user.id).select('id')
+        : await supabase.from('activities').insert({ user_id: user.id, approval_status: isTeacher && !reviewerId ? 'approved' : 'pending', ...payload }).select('id');
 
       if (error) {
         toast.error(`Failed to ${isEditing ? 'update' : 'add'} activity: ` + error.message);
+      } else if (!data?.length) {
+        toast.error('Activity could not be saved. It may have been removed.');
       } else {
         if (isEditing) {
-          toast.success('Activity updated successfully!');
-        } else if (isTeacher) {
+          toast.success('Activity updated. Changes to a reviewed event require faculty review again.');
+        } else if (isTeacher && !reviewerId) {
           toast.success('Activity published successfully!');
         } else {
-          toast.success('Activity submitted! It stays visible to you as "Pending approval" and will appear publicly once a faculty member reviews it.');
+          toast.success(reviewerId ? 'Activity submitted to the selected faculty member for approval.' : 'Activity submitted for faculty approval.');
         }
         setFormData(emptyForm);
         onActivityAdded?.();
@@ -197,6 +255,51 @@ const AddActivityModal = ({ isOpen, onClose, onActivityAdded, activityToEdit }: 
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
+          <fieldset className="space-y-2">
+            <legend>How should students register?</legend>
+            <select aria-label="Registration method" className="w-full rounded-md border bg-background p-2" value={formData.external ? 'external' : 'app'} onChange={e => setFormData({...formData, external: e.target.value === 'external'})}>
+              <option value="app">Join in GTA</option><option value="external">External registration form</option>
+            </select>
+            {formData.external && <>
+              <Label htmlFor="registration-url">Registration form URL</Label>
+              <Input id="registration-url" type="url" pattern="https://.+" required placeholder="https://" value={formData.registrationUrl} onChange={e => setFormData({...formData, registrationUrl: e.target.value})} />
+              <p className="text-sm text-muted-foreground">Collect each student's RNSIT email in your form. Confirm attendees on the event page.</p>
+            </>}
+          </fieldset>
+          <fieldset className="space-y-2">
+            <legend>Event resources (optional)</legend>
+            {formData.resources.map((resource, index) => <div className="flex flex-wrap gap-2" key={index}>
+              {(['label','url'] as const).map(field => <Input key={field} aria-label={`Resource ${index + 1} ${field}`} placeholder={field === 'label' ? 'Label (e.g. Venue map)' : 'https://'} type={field === 'url' ? 'url' : 'text'} pattern={field === 'url' ? 'https://.+' : '.*\\S.*'} required value={resource[field]} onChange={e => setFormData({...formData, resources: formData.resources.map((r,i) => i === index ? {...r, [field]: e.target.value} : r)})} />)}
+              <Button type="button" variant="ghost" onClick={() => setFormData({...formData, resources: formData.resources.filter((_,i) => i !== index)})}>Remove link</Button>
+            </div>)}
+            <Button type="button" variant="outline" onClick={() => setFormData({...formData, resources: [...formData.resources, {label:'',url:''}]})}>Add resource link</Button>
+          </fieldset>
+          <div>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={formData.chatRequested} onChange={e => setFormData({...formData, chatRequested: e.target.checked})} />
+              Request an activity chat
+            </label>
+            {formData.chatRequested && <fieldset className="space-y-2">
+              <Label htmlFor="chat-club">Official club</Label>
+              <select id="chat-club" required value={formData.clubId} className="w-full border rounded-md bg-background p-2"
+                onChange={e => setFormData({...formData, clubId: e.target.value})}>
+                <option value="">Select a club with a main chat</option>
+                {clubs.map(club => <option key={club.id} value={club.id}>{club.name} · {club.department}</option>)}
+              </select>
+              {clubError && <p role="alert">Could not load clubs. Reopen the form to retry.</p>}
+              <Label htmlFor="subgroup-name">Subgroup name</Label>
+              <Input id="subgroup-name" required maxLength={100} value={formData.chatName}
+                onChange={e => setFormData({...formData, chatName: e.target.value})} />
+            </fieldset>}
+            <Label htmlFor="event-reviewer">Request approval from a professor {formData.chatRequested ? '(required for chat)' : '(optional)'}</Label>
+            <select required={formData.chatRequested} id="event-reviewer" value={reviewerId} onChange={e => setReviewerId(e.target.value)} className="w-full px-3 py-2 border rounded-md bg-background text-foreground border-border">
+              <option value="">Any faculty member</option>
+              {reviewerId && !faculty.some(person => person.user_id === reviewerId) && <option value={reviewerId}>Previously selected faculty member</option>}
+              {faculty.map(person => <option key={person.user_id} value={person.user_id}>{person.full_name}{person.department ? ` — ${person.department}` : ''}</option>)}
+            </select>
+            <p className="text-xs text-muted-foreground mt-1">If selected, only this faculty member can approve or reject the request. Without a selection, student events go to the general faculty queue; new faculty events publish immediately.</p>
+            {facultyError && <p role="alert" className="text-sm text-destructive">Faculty list could not be loaded. Try reopening this form.</p>}
+          </div>
           <div>
             <Label htmlFor="title">Activity Title *</Label>
             <Input
@@ -352,6 +455,13 @@ const AddActivityModal = ({ isOpen, onClose, onActivityAdded, activityToEdit }: 
               onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
               placeholder="e.g., Main Campus, Lab 301, Online"
             />
+          </div>
+
+          <div>
+            <Label htmlFor="endsAt">Event end time {isEditing ? '(optional for existing events)' : '*'}</Label>
+            <Input id="endsAt" type="datetime-local" required={!isEditing} value={formData.endsAt}
+              onChange={e => setFormData({...formData, endsAt: e.target.value})} />
+            <p className="text-sm text-muted-foreground">The event and its activity chat will be deleted after this time.</p>
           </div>
 
           <div>

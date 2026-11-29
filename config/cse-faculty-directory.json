@@ -1,0 +1,446 @@
+{
+  "source": "https://www.rnsit.ac.in/cse/cse-staff/",
+  "observed": "2026-11-15",
+  "scope": "CSE Teaching Faculty section; entries with published addresses only",
+  "head": "hod.cse@rnsit.ac.in",
+  "teaching_assistants": [
+    "ramya.t@rnsit.ac.in",
+    "arpitha.mk@rnsit.ac.in"
+  ],
+  "addresses": [
+    "kavimahesh@rnsit.ac.in",
+    "hod.cse@rnsit.ac.in",
+    "girijamma.ha@rnsit.ac.in",
+    "hemanth.s@rnsit.ac.in",
+    "bhavanishankar.k@rnsit.ac.in",
+    "aravindasrao@rnsit.ac.in",
+    "anjankumar.kn@rnsit.ac.in",
+    "prasannakumar.m@rnsit.ac.in",
+    "bhagavathsingh.ts@rnsit.ac.in",
+    "prakasha.s@rnsit.ac.in",
+    "vidya.y@rnsit.ac.in",
+    "sahana.b@rnsit.ac.in",
+    "sanjay.p@rnsit.ac.in",
+    "rashmi.m@rnsit.ac.in",
+    "chethana.hr@rnsit.ac.in",
+    "mamathajajur.s@rnsit.ac.in",
+    "soumya.ng@rnsit.ac.in",
+    "yashasvi.bn@rnsit.ac.in",
+    "meenakshi.sj@rnsit.ac.in",
+    "savitha.t@rnsit.ac.in",
+    "anupama@rnsit.ac.in",
+    "deepa.s@rnsit.ac.in",
+    "chetanghatage@rnsit.ac.in",
+    "ancythomas@rnsit.ac.in",
+    "pushpa.g@rnsit.ac.in",
+    "ambika.s@rnsit.ac.in",
+    "sushmitha.s@rnsit.ac.in",
+    "manjunath.gs@rnsit.ac.in",
+    "vinutha.hd@rnsit.ac.in",
+    "nalini.bm@rnsit.ac.in",
+    "vinutha.h@rnsit.ac.in",
+    "meghana.g@rnsit.ac.in",
+    "sushma.a@rnsit.ac.in",
+    "jeevitha.m@rnsit.ac.in",
+    "naveenkumar.bm@rnsit.ac.in",
+    "deepthidas.v@rnsit.ac.in",
+    "vinutaapatil@rnsit.ac.in",
+    "jayashrihosur@rnsit.ac.in",
+    "bhanupriya.p@rnsit.ac.in",
+    "karishma.m@rnsit.ac.in",
+    "divya.mv@rnsit.ac.in",
+    "saadqamar@rnsit.ac.in",
+    "nikhil.ny@rnsit.ac.in",
+    "prakruthiprakashrao@rnsit.ac.in",
+    "poornima.rm@rnsit.ac.in",
+    "shruthishravan@rnsit.ac.in",
+    "gayathri.rs@rnsit.ac.in",
+    "supriya.mc@rnsit.ac.in",
+    "shankyrani@rnsit.ac.in",
+    "priyanka.hv@rnsit.ac.in",
+    "smitha.ms@rnsit.ac.in",
+    "chaithanya.ks@rnsit.ac.in",
+    "ramya.t@rnsit.ac.in",
+    "arpitha.mk@rnsit.ac.in"
+  ],
+  "faculty": [
+    {
+      "email": "kavimahesh@rnsit.ac.in",
+      "full_name": "Dr. Kavi Mahesh",
+      "designation": "Distinguished Professor Former Director, IIIT Dharwad",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "hod.cse@rnsit.ac.in",
+      "full_name": "Dr. Sampada K S",
+      "designation": "Professor & Head",
+      "department": "CSE",
+      "is_hod": true
+    },
+    {
+      "email": "girijamma.ha@rnsit.ac.in",
+      "full_name": "Dr. Girijamma H A",
+      "designation": "Professor & Associate Head",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "hemanth.s@rnsit.ac.in",
+      "full_name": "Dr. Hemanth S",
+      "designation": "Professor",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "bhavanishankar.k@rnsit.ac.in",
+      "full_name": "Dr. Bhavanishankar K",
+      "designation": "Professor",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "aravindasrao@rnsit.ac.in",
+      "full_name": "Dr. Aravinda Sridhara Rao",
+      "designation": "Professor",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "anjankumar.kn@rnsit.ac.in",
+      "full_name": "Dr. Anjan Kumar K N",
+      "designation": "Professor",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "prasannakumar.m@rnsit.ac.in",
+      "full_name": "Dr. Prasanna Kumar",
+      "designation": "Professor",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "bhagavathsingh.ts@rnsit.ac.in",
+      "full_name": "Mr. T S Bhagavath Singh",
+      "designation": "Assoc. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "prakasha.s@rnsit.ac.in",
+      "full_name": "Dr. Prakasha S",
+      "designation": "Assoc. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "vidya.y@rnsit.ac.in",
+      "full_name": "Dr. Vidya Y",
+      "designation": "Assoc. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "sahana.b@rnsit.ac.in",
+      "full_name": "Dr. Sahana B",
+      "designation": "Assoc. Prof. & Associate Head",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "sanjay.p@rnsit.ac.in",
+      "full_name": "Mr. Sanjay P Kallas",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "rashmi.m@rnsit.ac.in",
+      "full_name": "Ms. Rashmi M",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "chethana.hr@rnsit.ac.in",
+      "full_name": "Ms. Chethana H R",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "mamathajajur.s@rnsit.ac.in",
+      "full_name": "Ms. Mamatha Jajur S",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "soumya.ng@rnsit.ac.in",
+      "full_name": "Ms. Soumya N G",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "yashasvi.bn@rnsit.ac.in",
+      "full_name": "Ms. Yashasvi B N",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "meenakshi.sj@rnsit.ac.in",
+      "full_name": "Ms. Meenakshi S J",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "savitha.t@rnsit.ac.in",
+      "full_name": "Ms. Savitha T",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "anupama@rnsit.ac.in",
+      "full_name": "Ms. Anupama",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "deepa.s@rnsit.ac.in",
+      "full_name": "Ms. Deepa S",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "chetanghatage@rnsit.ac.in",
+      "full_name": "Mr. Chetan Ghatage",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "ancythomas@rnsit.ac.in",
+      "full_name": "Ms. Ancy Thomas",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "pushpa.g@rnsit.ac.in",
+      "full_name": "Ms. Pushpa G",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "ambika.s@rnsit.ac.in",
+      "full_name": "Ms. Ambika S",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "sushmitha.s@rnsit.ac.in",
+      "full_name": "Ms. Sushmitha S",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "manjunath.gs@rnsit.ac.in",
+      "full_name": "Mr. Manjunath G S",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "vinutha.hd@rnsit.ac.in",
+      "full_name": "Ms. Vinutha H D",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "nalini.bm@rnsit.ac.in",
+      "full_name": "MS. Nalini B M",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "vinutha.h@rnsit.ac.in",
+      "full_name": "Ms. Vinutha H",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "meghana.g@rnsit.ac.in",
+      "full_name": "Ms. Meghana G",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "sushma.a@rnsit.ac.in",
+      "full_name": "Ms. Sushma A",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "jeevitha.m@rnsit.ac.in",
+      "full_name": "Ms. Jeevitha M",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "naveenkumar.bm@rnsit.ac.in",
+      "full_name": "Mr. Naveen Kumar B M",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "deepthidas.v@rnsit.ac.in",
+      "full_name": "Ms. Deepthi Das V",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "vinutaapatil@rnsit.ac.in",
+      "full_name": "Ms. Vinuta A Patil",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "jayashrihosur@rnsit.ac.in",
+      "full_name": "Ms. Jayashri Hosur",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "bhanupriya.p@rnsit.ac.in",
+      "full_name": "Ms. Bhanupriya P",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "karishma.m@rnsit.ac.in",
+      "full_name": "Ms. Karishma M",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "divya.mv@rnsit.ac.in",
+      "full_name": "Ms. Divya M V",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "saadqamar@rnsit.ac.in",
+      "full_name": "Mr. Saad Qamar",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "nikhil.ny@rnsit.ac.in",
+      "full_name": "Mr. Nikhil N Y",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "prakruthiprakashrao@rnsit.ac.in",
+      "full_name": "Ms. Prakruthi Prakash Rao",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "poornima.rm@rnsit.ac.in",
+      "full_name": "Ms. Poornima R M",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "shruthishravan@rnsit.ac.in",
+      "full_name": "Ms. Shruthi Shravan",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "gayathri.rs@rnsit.ac.in",
+      "full_name": "Ms. Gayathri R S",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "supriya.mc@rnsit.ac.in",
+      "full_name": "Ms. Supriya M C",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "shankyrani@rnsit.ac.in",
+      "full_name": "Ms. Shanky Rani",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "priyanka.hv@rnsit.ac.in",
+      "full_name": "Ms. Priyanka H V",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "smitha.ms@rnsit.ac.in",
+      "full_name": "Mrs. Smitha M S",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "chaithanya.ks@rnsit.ac.in",
+      "full_name": "Ms. Chaithanya K S",
+      "designation": "Asst. Prof.",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "ramya.t@rnsit.ac.in",
+      "full_name": "Ms. Ramya T",
+      "designation": "Teaching Assistant",
+      "department": "CSE",
+      "is_hod": false
+    },
+    {
+      "email": "arpitha.mk@rnsit.ac.in",
+      "full_name": "Ms. Arpitha M K",
+      "designation": "Teaching Assistant",
+      "department": "CSE",
+      "is_hod": false
+    }
+  ]
+}

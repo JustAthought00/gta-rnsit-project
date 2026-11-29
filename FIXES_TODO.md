@@ -1,5 +1,7 @@
 # GTA Bug Audit & Fix TODO
 
+> Historical audit from October 2026. Items below may have changed since this review. Use `URGENT_FIXES_AND_WORKFLOW.md` for the current checklist and verify any item before changing it.
+
 Audit date: 2026-10-19. Found by code audit + live end-to-end testing against the production
 Supabase project (`ylliuejawkswxnzfyiym`). Status: `[ ]` open, `[~]` in progress, `[x]` fixed.
 

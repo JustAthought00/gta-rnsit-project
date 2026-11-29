@@ -1,3 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
+import { CabinDetails, FacultyBadge } from './FacultyDetails';
+import ClubTags from "./ClubTags";
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, MessageCircle, Mail, MapPin, Calendar, Briefcase, GraduationCap, Settings, Github, Linkedin, Globe, Code, Users, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,7 +17,7 @@ interface Profile {
   id: string;
   user_id: string;
   full_name: string;
-  email: string;
+  email?: string | null;
   department: string | null;
   academic_year: string | null;
   bio?: string | null;
@@ -66,6 +69,14 @@ interface Collaboration {
 
 const UserProfile = () => {
   const { userId } = useParams();
+  const faculty = useQuery({
+    queryKey: ['verified-faculty', userId], enabled: !!userId,
+    queryFn: async () => {
+      const {data, error} = await supabase.from('verified_faculty').select('*').eq('user_id', userId!).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [skills, setSkills] = useState<Skill[]>([]);
@@ -87,7 +98,7 @@ const UserProfile = () => {
     if (session?.user) {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('*')
+        .select('full_name')
         .eq('user_id', session.user.id)
         .maybeSingle();
       setCurrentUser({ id: session.user.id, fullName: profile?.full_name || 'User' });
@@ -100,7 +111,7 @@ const UserProfile = () => {
 
     const { data: profileData } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id,user_id,full_name,department,academic_year,bio,avatar_url,banner_url,github_url,linkedin_url,portfolio_url,role,created_at')
       .eq('user_id', userId)
       .maybeSingle();
 
@@ -117,7 +128,13 @@ const UserProfile = () => {
       return;
     }
 
-    setProfile(profileData as Profile);
+    const { data: { session } } = await supabase.auth.getSession();
+    let email: string | null = null;
+    if (session?.user) {
+      const { data } = await supabase.rpc('get_profile_email', { p_user_id: userId });
+      email = data ?? null;
+    }
+    setProfile({ ...profileData, email });
 
     const [{ data: skillsData }, { data: activitiesData }, { data: projectsData }] = await Promise.all([
       supabase.from('skills').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
@@ -240,27 +257,11 @@ const UserProfile = () => {
       status = 'pending';
     }
 
-    if (status === 'pending') {
-      // If I'm the receiver of their request, I can reply right away.
-      const isTheirRequest = conn?.sender_id === userId;
-      if (!isTheirRequest) {
-        // Send the greeting ALONGSIDE the request: a bare connection row gave
-        // the receiver a nameless request, and after they accepted there was
-        // still no conversation until the sender clicked Message a 2nd time.
-        const { error: greetError } = await supabase.from('messages').insert({
-          sender_id: currentUser.id,
-          receiver_id: userId,
-          content: `👋 Hi ${profile?.full_name?.split(' ')[0]}! I'd like to connect with you.`
-        });
-        if (greetError) {
-          toast.error('Failed to start conversation');
-          return;
-        }
-        toast.success('Connection request sent. You can chat once they accept.');
-        window.dispatchEvent(new CustomEvent('openMessages', { detail: { conversationUserId: userId } }));
-        setShowMessagesModal(true);
-        return;
-      }
+    if (status !== 'accepted') {
+      toast.info('Open the connection request in Messages. Chat opens after acceptance.');
+      window.dispatchEvent(new CustomEvent('openMessages', { detail: { conversationUserId: userId } }));
+      setShowMessagesModal(true);
+      return;
     }
 
     const { error } = await supabase.from('messages').insert({
@@ -382,7 +383,13 @@ const UserProfile = () => {
               </div>
 
               <div className="flex-1 text-center md:text-left">
-                <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">{profile.full_name}</h1>
+                <div className="mb-2 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                  <h1 className="text-2xl md:text-3xl font-bold text-foreground">{profile.full_name}</h1>
+                  {faculty.data && <FacultyBadge />}
+                </div>
+                {faculty.data && <CabinDetails faculty={faculty.data} />}
+                {profile.role === 'teacher' && faculty.isError && <p role="alert">Could not load faculty details.</p>}
+                {userId && <ClubTags userId={userId} />}
                 {profile.bio && <p className="text-muted-foreground text-sm mb-3">{profile.bio}</p>}
                 <div className="flex flex-wrap justify-center md:justify-start gap-3 text-muted-foreground mb-4">
                   {profile.department && (
@@ -391,7 +398,7 @@ const UserProfile = () => {
                   {profile.academic_year && (
                     <div className="flex items-center gap-1"><Calendar className="h-4 w-4" /><span className="text-sm">{profile.academic_year}</span></div>
                   )}
-                  {isOwnProfile && (
+                  {profile.email && (
                     <div className="flex items-center gap-1 min-w-0"><Mail className="h-4 w-4 shrink-0" /><span className="text-sm break-all">{profile.email}</span></div>
                   )}
                 </div>

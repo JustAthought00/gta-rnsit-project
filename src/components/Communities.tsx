@@ -1,3 +1,4 @@
+import OfficialClubs from "./OfficialClubs";
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -57,6 +58,8 @@ const Communities = () => {
 
   useEffect(() => {
     loadCommunities();
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setCurrentUser(session?.user ?? null));
+    return () => data.subscription.unsubscribe();
   }, []);
 
   const loadCommunities = async () => {
@@ -275,6 +278,7 @@ const Communities = () => {
       </header>
 
       <main className="container mx-auto px-4 py-8 relative z-10 max-w-5xl">
+        <OfficialClubs userId={currentUser?.id} />
         <div className="relative max-w-md mb-8">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input

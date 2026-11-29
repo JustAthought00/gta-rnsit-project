@@ -37,7 +37,7 @@ const ProjectDetail = () => {
   const { projectId } = useParams();
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [project, setProject] = useState<Tables<'projects'> & { owner: Tables<'profiles'> | null } | null>(null);
+  const [project, setProject] = useState<Tables<'projects'> & { owner: Pick<Tables<'profiles'>, 'full_name' | 'avatar_url' | 'department'> | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -68,7 +68,7 @@ const ProjectDetail = () => {
     if (projectData) {
       const { data: ownerProfile } = await supabase
         .from('profiles')
-        .select('*')
+        .select('full_name, avatar_url, department')
         .eq('user_id', projectData.user_id)
         .maybeSingle();
 

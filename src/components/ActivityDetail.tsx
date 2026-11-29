@@ -1,3 +1,4 @@
+import { ActivitySubgroup } from './ActivitySubgroups';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users, Calendar, MapPin, Clock, Crown, MessageCircle, Pencil, Trash2, UserCheck, UserMinus, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,8 @@ const ActivityDetail = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [participantIds, setParticipantIds] = useState<string[]>([]);
+  const [attendeeEmail, setAttendeeEmail] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [joining, setJoining] = useState(false);
 
   const [reviews, setReviews] = useState<(Tables<'reviews'> & { profile: Partial<Tables<'profiles'>> | null })[]>([]);
@@ -438,6 +441,7 @@ const ActivityDetail = () => {
                       <span>{activity.time}</span>
                     </div>
                   )}
+                  {dbActivity?.ends_at && <p className="text-sm">Event ends {new Date(dbActivity.ends_at).toLocaleString()}</p>}
                   {activity.deadline && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Clock className="h-4 w-4 text-primary" />
@@ -451,6 +455,30 @@ const ActivityDetail = () => {
                     </div>
                   )}
                 </div>
+                {dbActivity?.chat_name && <ActivitySubgroup key={dbActivity.id} activity={dbActivity} userId={user?.id} joined={isJoined} />}
+                {!!dbActivity?.resource_links?.length && <section className="space-y-1">
+                  <h3 className="font-medium">Event resources</h3>
+                  {dbActivity.resource_links.map((link,i) => <a className="block text-primary underline" key={i} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}
+                </section>}
+                {dbActivity?.registration_url && (user?.id === activity.ownerUserId || activity.approval_status === 'pending') &&
+                  <a className="block text-primary underline break-all" href={dbActivity.registration_url} target="_blank" rel="noopener noreferrer">Review registration form · {dbActivity.registration_url}</a>}
+                {dbActivity?.registration_url && user?.id === activity.ownerUserId && activity.approval_status === 'approved' &&
+                  <form className="space-y-2" onSubmit={async e => {
+                    e.preventDefault();
+                    setConfirming(true);
+                    try {
+                      const { error } = await supabase.rpc('confirm_external_registration', {p_activity: dbActivity.id, p_email: attendeeEmail.trim()});
+                      if (error) { toast.error(error.message); return; }
+                      setAttendeeEmail('');
+                      toast.success('Participant confirmed');
+                      await fetchParticipants();
+                    } finally { setConfirming(false); }
+                  }}>
+                    <label htmlFor="attendee-email">Confirm a participant from your registration form</label>
+                    <input id="attendee-email" type="email" required placeholder="Student’s RNSIT email" className="w-full rounded-md border bg-background p-2" value={attendeeEmail} onChange={e => setAttendeeEmail(e.target.value)} />
+                    <Button disabled={confirming}>Confirm participant</Button>
+                  </form>}
+                {isJoined && <p className="text-sm">You’re registered for this event.</p>}
                 {activity.requirements && (
                   <div className="pt-4 border-t border-border/50">
                     <p className="text-sm text-muted-foreground">
@@ -460,11 +488,14 @@ const ActivityDetail = () => {
                 )}
                 {user?.id !== activity.ownerUserId && (
                   <div className="pt-4 border-t border-border/50 flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-3">
-                    {(activityExpired || activity.approval_status === 'pending') ? (
+                    {(activityExpired || activity.approval_status !== 'approved') ? (
                       <p className="text-sm text-muted-foreground flex items-center gap-2">
                         <Clock className="h-4 w-4" />
                         {activityExpired ? 'Registration is closed for this event.' : 'This event is awaiting approval and will open for registration soon.'}
                       </p>
+                    ) : dbActivity?.registration_url && !isJoined ? (
+                      isFull ? <Button disabled>Activity full</Button> :
+                        <Button asChild><a href={dbActivity.registration_url} target="_blank" rel="noopener noreferrer">Register on external form</a></Button>
                     ) : (
                       <Button
                         variant={isJoined ? 'outline' : 'default'}
@@ -627,6 +658,12 @@ const ActivityDetail = () => {
             group_name: dbActivity.group_name,
             photo_url: dbActivity.photo_url,
             deadline: dbActivity.deadline,
+            ends_at: dbActivity.ends_at,
+            resource_links: dbActivity.resource_links,
+            registration_url: dbActivity.registration_url,
+            chat_name: dbActivity.chat_name,
+            chat_club_id: dbActivity.chat_club_id,
+            requested_reviewer_id: dbActivity.requested_reviewer_id,
           }}
         />
       )}

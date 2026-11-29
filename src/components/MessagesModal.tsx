@@ -171,6 +171,16 @@ const MessagesModal = ({ isOpen, onClose, currentUser }: MessagesModalProps) => 
       )
       .on(
         'postgres_changes',
+        { event: '*', schema: 'public', table: 'connections', filter: `sender_id=eq.${currentUser.id}` },
+        () => { loadConversations(); }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'connections', filter: `receiver_id=eq.${currentUser.id}` },
+        () => { loadConversations(); }
+      )
+      .on(
+        'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
@@ -268,6 +278,15 @@ const MessagesModal = ({ isOpen, onClose, currentUser }: MessagesModalProps) => 
       }
     });
 
+    for (const connection of connectionsData || []) {
+      const peer = connection.sender_id === currentUser.id ? connection.receiver_id : connection.sender_id;
+      if (!conversationsMap.has(peer)) conversationsMap.set(peer, {
+        id: peer, other_user_id: peer, other_user_name: 'User',
+        last_message: connection.status === 'accepted' ? 'Start your conversation' : 'Connection request',
+        last_message_time: connection.created_at, unread_count: 0
+      });
+    }
+
     // Update names from profiles
     const { data: freshProfiles } = await supabase
       .from('profiles')
@@ -290,8 +309,8 @@ const MessagesModal = ({ isOpen, onClose, currentUser }: MessagesModalProps) => 
         conv.connection_status = conn.status;
         conv.connection_receiver_id = conn.receiver_id;
       } else {
-        // If no connection exists but there are messages, assume accepted for backwards compatibility
-        conv.connection_status = 'accepted';
+        // Preserve history while requiring consent for new messages.
+        conv.connection_status = 'none';
       }
     });
 
@@ -383,8 +402,7 @@ const MessagesModal = ({ isOpen, onClose, currentUser }: MessagesModalProps) => 
     // 'declined' is a legacy value some rows were written with before
     // normalization; treat it exactly like 'rejected'.
     if (existingConn.status === 'rejected' || existingConn.status === 'declined') return 'rejected';
-    // For pending requests, the receiver can reply to the person who reached out.
-    return existingConn.sender_id === otherUserId ? 'accepted' : 'pending';
+    return 'pending';
   };
 
   const sendMessage = async () => {
@@ -451,7 +469,9 @@ const MessagesModal = ({ isOpen, onClose, currentUser }: MessagesModalProps) => 
     }
 
     if (status === 'pending') {
-      toast.info(`${user.full_name} hasn't responded to your connection request yet.`);
+      setSelectedConversation(user.user_id);
+      setActiveTab('direct');
+      loadMessages(user.user_id);
       setShowNewConversation(false);
       setUserSearchTerm('');
       setSearchResults([]);
@@ -999,6 +1019,8 @@ const MessagesModal = ({ isOpen, onClose, currentUser }: MessagesModalProps) => 
                     Waiting for {currentConversation.other_user_name} to accept your connection request.
                   </p>
                 </div>
+              ) : selectedConversation && currentConversation?.connection_status !== 'accepted' ? (
+                <p className="p-4 text-sm text-muted-foreground">An accepted connection is required to send messages.</p>
               ) : (
                 <div className="p-3 md:p-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:pb-4 border-t border-border bg-background">
                   <div className="flex items-center space-x-2 md:space-x-3">

@@ -80,7 +80,8 @@ const Home = () => {
   const [showAddActivityModal, setShowAddActivityModal] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Tables<'profiles'> | null>(null);
+  const [profile, setProfile] = useState<Pick<Tables<'profiles'>, 'full_name' | 'avatar_url' | 'role'> | null>(null);
+  const userName = profile?.full_name || 'User';
   const [unreadCount, setUnreadCount] = useState(0);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const skillsDrag = useDragScroll();
@@ -154,7 +155,7 @@ const Home = () => {
   const fetchProfile = async (userId: string) => {
     const { data } = await supabase
       .from('profiles')
-      .select('*')
+      .select('full_name, avatar_url, role')
       .eq('user_id', userId)
       .maybeSingle();
     setProfile(data);
@@ -202,10 +203,10 @@ const Home = () => {
       // banner_url only exists once the profile_banners migration is applied; if the
       // query fails (column missing on the live DB) retry without it so owner names
       // still resolve instead of falling back to "Unknown".
-      let profiles: { user_id: string; full_name: string; avatar_url: string | null; email?: string; banner_url?: string | null }[] | null = null;
+      let profiles: { user_id: string; full_name: string; avatar_url: string | null; banner_url?: string | null }[] | null = null;
       const { data, error } = await supabase
         .from('profiles')
-        .select('user_id, full_name, avatar_url, email, banner_url')
+        .select('user_id, full_name, avatar_url, banner_url')
         .in('user_id', uniqueIds);
       if (!error) {
         profiles = data;
@@ -218,7 +219,7 @@ const Home = () => {
       }
       (profiles || []).forEach(p =>
         profileMap.set(p.user_id, {
-          name: p.full_name || p.email?.split('@')[0] || 'RNSITian',
+          name: p.full_name || 'RNSITian',
           avatar: p.avatar_url,
           banner: p.banner_url || null,
         })
@@ -290,7 +291,7 @@ const Home = () => {
       const isOwn = !!user && a.user_id === user.id;
       const approved = !a.approval_status || a.approval_status === 'approved' ||
         (isOwn && a.approval_status === 'pending');
-      const notExpired = !a.deadline || new Date(a.deadline).getTime() > now || isOwn;
+      const notExpired = !a.ends_at || new Date(a.ends_at).getTime() > now || isOwn;
       return approved && notExpired;
     }).slice(0, 6);
   }, [dbActivities, user]);

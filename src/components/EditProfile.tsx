@@ -1,3 +1,5 @@
+import ClubTags from "./ClubTags";
+import ChangePassword from './ChangePassword';
 import { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Camera, Save, User, Briefcase, Code, Calendar as CalendarIcon, Trash2, Plus, Github, Linkedin, Globe, Pencil, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -43,6 +45,7 @@ const EditProfile = () => {
   const [designation, setDesignation] = useState('');
   const [expertise, setExpertise] = useState('');
   const [experience, setExperience] = useState('');
+  const [cabin, setCabin] = useState({block: '', floor: '', room: ''});
   const [cabinLocation, setCabinLocation] = useState('');
 
   // Edit-modal state
@@ -103,7 +106,7 @@ const EditProfile = () => {
     // Load Profile
     const { data: profileData } = await supabase
       .from('profiles')
-      .select('*')
+      .select('full_name,department,academic_year,bio,avatar_url,banner_url,github_url,linkedin_url,portfolio_url,role')
       .eq('user_id', session.user.id)
       .maybeSingle();
 
@@ -132,6 +135,7 @@ const EditProfile = () => {
         setDesignation(teacherData.designation || '');
         setExpertise(teacherData.expertise || '');
         setExperience(teacherData.experience || '');
+        setCabin({block: teacherData.cabin_block ?? '', floor: teacherData.cabin_floor ?? '', room: teacherData.cabin_room ?? ''});
         setCabinLocation(teacherData.cabin_location || '');
       }
     }
@@ -231,7 +235,6 @@ const EditProfile = () => {
         github_url: githubUrl,
         linkedin_url: linkedinUrl,
         portfolio_url: portfolioUrl,
-        role,
       })
       .eq('user_id', userId);
 
@@ -250,11 +253,14 @@ const EditProfile = () => {
         designation: designation || null,
         expertise: expertise || null,
         experience: experience || null,
-        cabin_location: cabinLocation || null,
+        cabin_block: cabin.block.trim() || null,
+        cabin_floor: cabin.floor.trim() || null,
+        cabin_room: cabin.room.trim() || null,
+        cabin_location: cabinLocation.trim() || null,
       };
       const { data: savedEntry, error: teacherError } = teacherEntry
-        ? await supabase.from('teachers').update(teacherPayload).eq('user_id', userId).select().maybeSingle()
-        : await supabase.from('teachers').insert(teacherPayload).select().maybeSingle();
+        ? await supabase.from('teachers').update(teacherPayload).eq('user_id', userId).select().single()
+        : await supabase.from('teachers').insert(teacherPayload).select().single();
       if (teacherError) {
         toast.error(`Failed to ${teacherEntry ? 'update' : 'create'} faculty directory entry: ` + teacherError.message);
         setSaving(false);
@@ -264,8 +270,7 @@ const EditProfile = () => {
       // is UNIQUE, so re-inserting would fail forever without this.
       if (!teacherEntry && savedEntry) setTeacherEntry(savedEntry);
     } else if (teacherEntry) {
-      // Role switched Faculty → Student: drop the directory entry so the user
-      // doesn't stay publicly listed at /teachers as faculty.
+      // Remove a stale directory entry after an administrator changes the role.
       const { error: removeError } = await supabase.from('teachers').delete().eq('user_id', userId);
       if (removeError) {
         toast.error('Profile saved, but your faculty directory entry could not be removed: ' + removeError.message);
@@ -314,6 +319,7 @@ const EditProfile = () => {
               Back to Profile
             </Button>
             <h1 className="text-lg sm:text-xl font-bold text-foreground">Manage Profile</h1>
+            {userId && <ClubTags userId={userId} />}
           </div>
         </div>
       </header>
@@ -343,37 +349,12 @@ const EditProfile = () => {
                 {/* Account type */}
                 <div className="space-y-2">
                   <Label className="text-foreground">Account Type</Label>
-                  <div className="grid grid-cols-2 gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setRole('student')}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-md border text-sm font-medium transition-colors ${
-                        role === 'student'
-                          ? 'border-primary/50 bg-primary/10 text-primary'
-                          : 'border-border bg-background text-muted-foreground hover:border-primary/30'
-                      }`}
-                    >
-                      <User className="h-4 w-4" />
-                      Student
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRole('teacher')}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-md border text-sm font-medium transition-colors ${
-                        role === 'teacher'
-                          ? 'border-accent/50 bg-accent/10 text-accent'
-                          : 'border-border bg-background text-muted-foreground hover:border-accent/30'
-                      }`}
-                    >
-                      <GraduationCap className="h-4 w-4" />
-                      Faculty
-                    </button>
-                  </div>
-                  {role === 'teacher' && (
-                    <p className="text-xs text-muted-foreground">
-                      As faculty you'll appear in the Teachers directory and get access to the Manage dashboard.
-                    </p>
-                  )}
+                  <p className="text-sm font-medium text-foreground">
+                    {role === 'teacher' ? 'Faculty' : 'Student'}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Faculty access is assigned by a project administrator. Contact them if your account type is incorrect.
+                  </p>
                 </div>
 
                 {/* Faculty directory fields */}
@@ -395,10 +376,18 @@ const EditProfile = () => {
                       <Label htmlFor="experience" className="text-foreground">Experience</Label>
                       <Input id="experience" value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="e.g., 12+ years in academia & industry" className="bg-muted/50 border-border" />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="cabin" className="text-foreground">Cabin / Office Location</Label>
-                      <Input id="cabin" value={cabinLocation} onChange={(e) => setCabinLocation(e.target.value)} placeholder="e.g., Cabin C-301, 3rd Floor CS Block" className="bg-muted/50 border-border" />
-                    </div>
+                    <fieldset className="space-y-3">
+                      <legend className="text-sm font-medium">Cabin location (optional)</legend>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        {(['block', 'floor', 'room'] as const).map(field => <div key={field} className="space-y-2">
+                          <Label htmlFor={'cabin-' + field} className="capitalize">{field}</Label>
+                          <Input id={'cabin-' + field} maxLength={100} value={cabin[field]}
+                            onChange={e => setCabin({...cabin, [field]: e.target.value})} />
+                        </div>)}
+                      </div>
+                      <Label htmlFor="cabin">Additional directions</Label>
+                      <Input id="cabin" value={cabinLocation} onChange={e => setCabinLocation(e.target.value)} placeholder="e.g., Opposite the seminar hall" />
+                    </fieldset>
                   </div>
                 )}
 
@@ -481,6 +470,7 @@ const EditProfile = () => {
                       <SelectValue placeholder="Select department" />
                     </SelectTrigger>
                     <SelectContent>
+                      {department === 'CSE' && <SelectItem value="CSE">Computer Science & Engineering (CSE)</SelectItem>}
                       <SelectItem value="Computer Science">Computer Science</SelectItem>
                       <SelectItem value="Information Science">Information Science</SelectItem>
                       <SelectItem value="Electronics & Communication">Electronics & Communication</SelectItem>
@@ -549,6 +539,7 @@ const EditProfile = () => {
                     </div>
                   </div>
                 </div>
+                <ChangePassword />
               </CardContent>
             </Card>
           </TabsContent>

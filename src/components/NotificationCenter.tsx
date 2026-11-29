@@ -5,11 +5,12 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 import type { Tables } from '@/integrations/supabase/types';
 
 interface Notification {
   id: string;
-  type: 'message' | 'review' | 'connection' | 'invite' | 'community_request';
+  type: 'message' | 'review' | 'connection' | 'invite' | 'community_request' | 'skill_request';
   title: string;
   description: string;
   time: string;
@@ -25,6 +26,7 @@ interface NotificationCenterProps {
 }
 
 const NotificationCenter = ({ userId }: NotificationCenterProps) => {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -168,6 +170,8 @@ const NotificationCenter = ({ userId }: NotificationCenterProps) => {
           });
         }
       )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'skill_requests', filter: `owner_id=eq.${userId}` }, () => { void loadNotifications(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'skill_requests', filter: `requester_id=eq.${userId}` }, () => { void loadNotifications(); })
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}` },
@@ -184,7 +188,8 @@ const NotificationCenter = ({ userId }: NotificationCenterProps) => {
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    const refresh = window.setInterval(() => { void loadNotifications(); }, 30000);
+    return () => { window.clearInterval(refresh); void supabase.removeChannel(channel); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, ledCommunities]);
 
@@ -224,11 +229,32 @@ const NotificationCenter = ({ userId }: NotificationCenterProps) => {
       { data: messages },
       { data: connectionRequests },
       { data: collaboratorInvites },
+      { data: incomingSkills },
+      { data: answeredSkills },
     ] = await Promise.all([
       supabase.from('messages').select('*').eq('receiver_id', userId).eq('read', false).order('created_at', { ascending: false }).limit(20),
       supabase.from('connections').select('*').eq('receiver_id', userId).eq('status', 'pending').limit(20),
       supabase.from('project_collaborators').select('*').eq('user_id', userId).eq('status', 'pending').limit(20),
+      supabase.from('skill_requests').select('*').eq('owner_id', userId).eq('status','pending').order('created_at',{ascending:false}).limit(20),
+      supabase.from('skill_requests').select('*').eq('requester_id', userId).in('status',['accepted','declined']).order('updated_at',{ascending:false}).limit(20),
     ]);
+
+    const skillRequests = [...(incomingSkills ?? []), ...(answeredSkills ?? [])];
+    if (skillRequests.length) {
+      const {data: skills} = await supabase.from('skills').select('id,title').in('id', [...new Set(skillRequests.map(request => request.skill_id))]);
+      const titles = new Map(skills?.map(skill => [skill.id,skill.title]));
+      const seen = loadSeenReviewIds();
+      for (const request of skillRequests) {
+        const id = `skill:${request.id}:${request.status}`;
+        loaded.push({
+          id, type:'skill_request',
+          title: request.owner_id === userId ? `New request for "${titles.get(request.skill_id) ?? 'your skill'}"` : `Your skill request was ${request.status}`,
+          description: request.owner_id === userId ? (request.message || 'Open the skill to respond') : (titles.get(request.skill_id) ?? 'Open the skill for details'),
+          time: request.status === 'pending' ? request.created_at : request.updated_at,
+          read: seen.has(id), path: `/skill/${request.skill_id}`,
+        });
+      }
+    }
 
     // Messages
     if (messages && messages.length > 0) {
@@ -398,7 +424,7 @@ const NotificationCenter = ({ userId }: NotificationCenterProps) => {
 
   const markAllRead = async () => {
     // Persist "seen" for review notifications (they have no DB read column).
-    persistSeenReviewIds(notifications.filter(n => n.type === 'review').map(n => n.id));
+    persistSeenReviewIds(notifications.filter(n => n.type === 'review' || n.type === 'skill_request').map(n => n.id));
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     setUnreadCount(0);
     if (!userId) return;
@@ -455,7 +481,7 @@ const NotificationCenter = ({ userId }: NotificationCenterProps) => {
 
   const handleNotificationClick = (notif: Notification) => {
     if (notif.actionType) return; // buttons handle it
-    if (notif.type === 'review') {
+    if (notif.type === 'review' || notif.type === 'skill_request') {
       // Mark review notifications as seen (no DB read column) — don't block
       // interaction; clicking already marks it read locally.
       const seenNotifKey = userId ? `gta_seen_review_notifs_${userId}` : null;
@@ -472,6 +498,10 @@ const NotificationCenter = ({ userId }: NotificationCenterProps) => {
       setUnreadCount(prev => Math.max(0, prev - (notif.read ? 0 : 1)));
       setIsOpen(false);
       return;
+    }
+    if (notif.type === 'skill_request' && notif.path) {
+      setIsOpen(false);
+      navigate(notif.path);
     }
     // Default: mark as read locally
     setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, read: true } : n));

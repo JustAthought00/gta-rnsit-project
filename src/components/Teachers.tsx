@@ -1,5 +1,5 @@
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, Mail, MapPin, GraduationCap, Briefcase, Sparkles, Building2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Search, Mail, GraduationCap, Briefcase, Sparkles, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,49 +9,24 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import NebulaBackground from './NebulaBackground';
 
-interface Teacher {
-  id: string;
-  user_id: string;
-  full_name: string;
-  email: string;
-  department: string | null;
-  designation: string | null;
-  experience: string | null;
-  expertise: string | null;
-  cabin_location: string | null;
-  profile?: { avatar_url: string | null; bio: string | null } | null;
-}
+import { CabinDetails, FacultyBadge } from './FacultyDetails';
+import type { Tables } from '@/integrations/supabase/types';
 
 const Teachers = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
-  const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [teachers, setTeachers] = useState<Tables<'verified_faculty'>[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchTeachers = async () => {
       const { data: teacherData, error } = await supabase
-        .from('teachers')
+        .from('verified_faculty')
         .select('*')
-        .order('full_name', { ascending: true });
-
-      if (error) {
-        setTeachers([]);
-        setLoading(false);
-        return;
-      }
-
-      if (teacherData && teacherData.length > 0) {
-        const userIds = [...new Set(teacherData.map((t) => t.user_id))];
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('user_id, avatar_url, bio')
-          .in('user_id', userIds);
-        const profileMap = new Map(profiles?.map((p) => [p.user_id, p]));
-        setTeachers(teacherData.map((t) => ({ ...t, profile: profileMap.get(t.user_id) || null })));
-      } else {
-        setTeachers([]);
-      }
+        .order('full_name');
+      setLoadError(!!error);
+      setTeachers(teacherData ?? []);
       setLoading(false);
     };
     fetchTeachers();
@@ -63,7 +38,7 @@ const Teachers = () => {
       (t.full_name || '').toLowerCase().includes(term) ||
       (t.department || '').toLowerCase().includes(term) ||
       (t.designation || '').toLowerCase().includes(term) ||
-      ((t.expertise as string) || '').toLowerCase().includes(term)
+      [t.expertise, ...t.clubs, t.cabin_room, t.cabin_block, t.cabin_floor, t.cabin_location].some(value => value?.toLowerCase().includes(term))
     );
   });
 
@@ -99,7 +74,7 @@ const Teachers = () => {
         <div className="relative max-w-md mb-8">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by name, department, designation or expertise..."
+            aria-label="Search faculty" placeholder="Search faculty, clubs or cabins"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 bg-muted/50 border-border"
@@ -111,7 +86,7 @@ const Teachers = () => {
             <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p>Loading faculty directory...</p>
           </div>
-        ) : filteredTeachers.length === 0 ? (
+        ) : loadError ? <p role="alert">Could not load the faculty directory. Refresh to try again.</p> : filteredTeachers.length === 0 ? (
           <Card className="crystal-card">
             <CardContent className="py-16 text-center">
               <Building2 className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
@@ -124,20 +99,22 @@ const Teachers = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredTeachers.map((teacher) => (
               <Card
-                key={teacher.id}
-                className="crystal-card hover:border-primary/30 transition-all cursor-pointer"
-                onClick={() => navigate(`/user/${teacher.user_id}`)}
+                key={teacher.user_id}
+                className="relative crystal-card hover:border-primary/30 transition-all"
               >
                 <CardContent className="pt-6">
                   <div className="flex items-center gap-4 mb-4">
                     <Avatar className="h-14 w-14 border-2 border-primary/30">
-                      <AvatarImage src={teacher.profile?.avatar_url || undefined} />
+                      <AvatarImage src={teacher.avatar_url || undefined} />
                       <AvatarFallback className="bg-gradient-to-br from-primary to-accent text-primary-foreground">
                         {getInitials(teacher.full_name)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-foreground truncate">{teacher.full_name}</h3>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold break-words"><Link className="after:absolute after:inset-0 hover:underline focus-visible:underline" to={'/user/' + teacher.user_id}>{teacher.full_name}</Link></h3>
+                        <FacultyBadge />
+                      </div>
                       {teacher.designation && (
                         <p className="text-sm text-muted-foreground truncate">{teacher.designation}</p>
                       )}
@@ -168,12 +145,8 @@ const Teachers = () => {
                       <Mail className="h-4 w-4 text-accent shrink-0" />
                       <span className="truncate">{teacher.email}</span>
                     </div>
-                    {teacher.cabin_location && (
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-accent shrink-0" />
-                        <span>Cabin: {teacher.cabin_location}</span>
-                      </div>
-                    )}
+                    <CabinDetails faculty={teacher} />
+                    {teacher.clubs.length > 0 && <p>Club faculty · {teacher.clubs.join(', ')}</p>}
                   </div>
                 </CardContent>
               </Card>

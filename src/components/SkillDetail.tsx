@@ -29,7 +29,7 @@ const SkillDetail = () => {
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState<{ id: string; fullName: string } | null>(null);
   const [showMessagesModal, setShowMessagesModal] = useState(false);
-  const [dbSkill, setDbSkill] = useState<(Tables<'skills'> & { owner: Tables<'profiles'> | null }) | null>(null);
+  const [dbSkill, setDbSkill] = useState<(Tables<'skills'> & { owner: Pick<Tables<'profiles'>, 'full_name' | 'avatar_url' | 'department' | 'academic_year'> | null }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [reviews, setReviews] = useState<(Tables<'reviews'> & { profile: Partial<Tables<'profiles'>> | null })[]>([]);
   const [newRating, setNewRating] = useState(5);
@@ -58,7 +58,7 @@ const SkillDetail = () => {
     if (session?.user) {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('*')
+        .select('full_name')
         .eq('user_id', session.user.id)
         .maybeSingle();
       setCurrentUser({ id: session.user.id, fullName: profile?.full_name || 'User' });
@@ -78,7 +78,7 @@ const SkillDetail = () => {
         // Get owner profile
         const { data: ownerProfile } = await supabase
           .from('profiles')
-          .select('*')
+          .select('full_name, avatar_url, department, academic_year')
           .eq('user_id', data.user_id)
           .maybeSingle();
         setDbSkill({ ...data, owner: ownerProfile });
@@ -186,13 +186,13 @@ const SkillDetail = () => {
   const saveReview = async (reviewId: string) => {
     if (!currentUser || !skillId) return;
     setSubmittingReview(true);
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('reviews')
       .update({ rating: editingRating, comment: editingComment.trim() || null })
       .eq('id', reviewId)
-      .eq('user_id', currentUser.id);
-    if (error) {
-      toast.error('Failed to update review: ' + error.message);
+      .eq('user_id', currentUser.id).select('id');
+    if (error || !data?.length) {
+      toast.error('Failed to update review: ' + (error?.message || 'Review no longer exists.'));
     } else {
       toast.success('Review updated!');
       setEditingReviewId(null);
@@ -203,13 +203,13 @@ const SkillDetail = () => {
 
   const deleteReview = async (reviewId: string) => {
     if (!currentUser) return;
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('reviews')
       .delete()
       .eq('id', reviewId)
-      .eq('user_id', currentUser.id);
-    if (error) {
-      toast.error('Failed to delete review: ' + error.message);
+      .eq('user_id', currentUser.id).select('id');
+    if (error || !data?.length) {
+      toast.error('Failed to delete review: ' + (error?.message || 'Review no longer exists.'));
     } else {
       toast.success('Review deleted');
       loadReviews(skillId);
@@ -219,6 +219,10 @@ const SkillDetail = () => {
   useEffect(() => {
     if (!skillId || !currentUser || !dbSkill) return;
     fetchRequests();
+    const channel = supabase.channel(`skill-requests-${skillId}-${currentUser.id}`)
+      .on('postgres_changes', {event:'*', schema:'public', table:'skill_requests', filter:`skill_id=eq.${skillId}`}, () => { void fetchRequests(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
   }, [skillId, currentUser, dbSkill]);
 
   const fetchRequests = async () => {
@@ -336,24 +340,11 @@ const SkillDetail = () => {
       status = 'pending';
     }
 
-    if (status === 'pending') {
-      // Only block when the OWNER is the one waiting on MY request.
-      const isTheirRequest = conn?.sender_id === ownerId;
-      if (!isTheirRequest) {
-        const { error } = await supabase.from('messages').insert({
-          sender_id: currentUser.id,
-          receiver_id: ownerId,
-          content: greeting,
-        });
-        if (error) {
-          toast.error('Failed to start conversation');
-          return;
-        }
-        toast.success(`Connection request sent to ${ownerName}. You can chat once they accept.`);
-        window.dispatchEvent(new CustomEvent('openMessages', { detail: { conversationUserId: ownerId } }));
-        setShowMessagesModal(true);
-        return;
-      }
+    if (status !== 'accepted') {
+      toast.info('Open the connection request in Messages. Chat opens after acceptance.');
+      window.dispatchEvent(new CustomEvent('openMessages', { detail: { conversationUserId: ownerId } }));
+      setShowMessagesModal(true);
+      return;
     }
 
     const { error } = await supabase.from('messages').insert({
@@ -371,8 +362,8 @@ const SkillDetail = () => {
 
   const cancelRequest = async () => {
     if (!myRequest) return;
-    const { error } = await supabase.from('skill_requests').delete().eq('id', myRequest.id);
-    if (error) {
+    const { data, error } = await supabase.from('skill_requests').delete().eq('id', myRequest.id).select('id');
+    if (error || !data?.length) {
       toast.error('Failed to cancel request');
     } else {
       toast.success('Request cancelled');
@@ -471,7 +462,7 @@ const SkillDetail = () => {
                 </>
               )}
               {dbSkill && (
-                <Button variant="ghost" size="sm" onClick={toggleBookmark} className="text-muted-foreground hover:text-primary px-2 md:px-3">
+                <Button variant="ghost" size="sm" onClick={toggleBookmark} aria-label={isBookmarked ? "Remove saved skill" : "Save skill"} className="text-muted-foreground hover:text-primary px-2 md:px-3">
                   {isBookmarked ? <BookmarkCheck className="h-5 w-5 text-primary" /> : <Bookmark className="h-5 w-5" />}
                 </Button>
               )}

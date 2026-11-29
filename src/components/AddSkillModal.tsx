@@ -76,12 +76,14 @@ const AddSkillModal = ({ isOpen, onClose, onSkillAdded, skillToEdit }: AddSkillM
         availability: formData.availability
       };
 
-      const { error } = isEditing
-        ? await supabase.from('skills').update(payload).eq('id', skillToEdit!.id).eq('user_id', user.id)
-        : await supabase.from('skills').insert({ user_id: user.id, ...payload });
+      const { data, error } = isEditing
+        ? await supabase.from('skills').update(payload).eq('id', skillToEdit!.id).eq('user_id', user.id).select('id')
+        : await supabase.from('skills').insert({ user_id: user.id, ...payload }).select('id');
 
       if (error) {
         toast.error(`Failed to ${isEditing ? 'update' : 'add'} skill: ` + error.message);
+      } else if (!data?.length) {
+        toast.error('Skill could not be saved. It may have been removed.');
       } else {
         toast.success(`Skill ${isEditing ? 'updated' : 'added'} successfully!`);
         setFormData(emptyForm);

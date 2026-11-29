@@ -83,7 +83,7 @@ const AllActivities = () => {
     const isOwn = !!userId && activity.user_id === userId;
     const isVisible = (!activity.approval_status || activity.approval_status === 'approved' ||
                        (isOwn && activity.approval_status === 'pending')) &&
-                      (!activity.deadline || new Date(activity.deadline).getTime() > Date.now() || isOwn);
+                      (!activity.ends_at || new Date(activity.ends_at).getTime() > Date.now() || isOwn);
     const matchesSearch = (activity.title || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (activity.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (activity.venue || '').toLowerCase().includes(searchTerm.toLowerCase());

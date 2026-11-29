@@ -1,3 +1,4 @@
+import FacultyManagement from './FacultyManagement';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -37,6 +38,8 @@ interface ActivityRow {
   approval_status: string;
   deadline: string | null;
   created_at: string;
+  chat_name?: string | null;
+  clubLabel?: string;
   organizer?: { user_id: string; full_name: string } | null;
 }
 
@@ -104,8 +107,16 @@ const TeacherDashboard = () => {
       .from('activities')
       .select('*')
       .eq('approval_status', 'pending')
+      .neq('user_id', teacherId)
+      .or(`requested_reviewer_id.is.null,requested_reviewer_id.eq.${teacherId}`)
       .order('created_at', { ascending: false });
-    if (data) setPendingActivities(await fetchOrganizerNames(data));
+    if (data) {
+      const [events, clubs] = await Promise.all([fetchOrganizerNames(data), supabase.rpc('activity_chat_clubs')]);
+      setPendingActivities(events.map(event => {
+        const club = clubs.data?.find(c => c.id === event.chat_club_id);
+        return {...event, clubLabel: club && club.name + ' · ' + club.department};
+      }));
+    }
   };
 
   const fetchAllActivities = async () => {
@@ -150,17 +161,25 @@ const TeacherDashboard = () => {
       const row = pendingActivities.find(a => a.id === id);
       if (row?.deadline && new Date(row.deadline).getTime() < Date.now()) {
         const proceed = window.confirm(
-          `"${row.title}" has a registration deadline that already passed — approving it will still keep it hidden from every listing. Approve anyway?`
+          `"${row.title}" has a registration deadline that has already passed. Registration will be closed. Approve anyway?`
         );
         if (!proceed) return;
       }
     }
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('activities')
       .update({ approval_status: status })
-      .eq('id', id);
+      .eq('id', id)
+      .eq('approval_status', 'pending')
+      .select('id')
+      .maybeSingle();
     if (error) {
       toast.error('Action failed: ' + error.message);
+      return;
+    }
+    if (!data) {
+      toast.error('This event is no longer awaiting your review. Refresh and try again.');
+      fetchPendingActivities(currentUserId || '');
       return;
     }
     toast.success(status === 'approved' ? 'Event approved!' : 'Event rejected');
@@ -227,7 +246,7 @@ const TeacherDashboard = () => {
         <div className="relative z-10 text-center max-w-md px-4">
           <Shield className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
           <h1 className="text-2xl font-bold text-foreground mb-2">Teachers Only</h1>
-          <p className="text-muted-foreground mb-6">This dashboard is available to faculty accounts only. You can switch your role in Edit Profile.</p>
+          <p className="text-muted-foreground mb-6">This dashboard is available to faculty accounts only. Faculty access must be assigned by a project administrator.</p>
           <Button onClick={() => navigate('/')} className="plasma-button text-primary-foreground">Go Home</Button>
         </div>
       </div>
@@ -263,6 +282,7 @@ const TeacherDashboard = () => {
       </header>
 
       <main className="container mx-auto px-4 py-8 relative z-10 max-w-4xl">
+        <FacultyManagement />
         <Tabs defaultValue="pending" className="w-full">
           <TabsList className="flex w-full overflow-x-auto no-scrollbar mb-6 bg-muted/50 md:grid md:grid-cols-3">
             <TabsTrigger value="pending" className="relative shrink-0">Pending Events {pendingActivities.length > 0 && `(${pendingActivities.length})`}</TabsTrigger>
@@ -288,11 +308,13 @@ const TeacherDashboard = () => {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <h3 className="font-semibold text-foreground">{activity.title}</h3>
+                              <Button size="sm" variant="link" onClick={() => navigate(`/activity/${activity.id}`)}>Review event and links</Button>
                               <Badge variant="outline" className="border-yellow-500/30 text-yellow-400">
                                 <Clock className="h-3 w-3 mr-1" />Pending
                               </Badge>
                             </div>
                             <p className="text-sm text-muted-foreground mt-1">
+                              {activity.chat_name && <span className="block">Requested chat · {activity.chat_name} · {activity.clubLabel}</span>}
                               By {activity.organizer?.full_name}{activity.organizer_type === 'group' && activity.group_name ? ` • ${activity.group_name}` : ''}
                             </p>
                             <p className="text-xs text-muted-foreground mt-0.5">

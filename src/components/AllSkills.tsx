@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import NebulaBackground from './NebulaBackground';
+import { toast } from 'sonner';
 import type { Tables } from '@/integrations/supabase/types';
 
 const categoryIcons: Record<string, LucideIcon> = {
@@ -28,6 +29,51 @@ const AllSkills = () => {
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
   const [dbSkills, setDbSkills] = useState<(Tables<'skills'> & { owner_name: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const savedOnly = searchParams.get('saved') === '1';
+
+  useEffect(() => {
+    let active = true;
+    const updateUser = (id: string | null) => { if (active) setUserId(id); };
+    supabase.auth.getSession().then(({data}) => updateUser(data.session?.user.id ?? null));
+    const {data: {subscription}} = supabase.auth.onAuthStateChange((_event, session) => updateUser(session?.user.id ?? null));
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!userId) { setSavedIds([]); setSavedLoading(false); return; }
+    setSavedLoading(true);
+    supabase.from('bookmarks').select('target_id').eq('user_id', userId).eq('target_type', 'skill')
+      .then(({data,error}) => {
+        if (!active) return;
+        if (error) toast.error('Could not load saved skills.');
+        setSavedIds(data?.map(row => row.target_id) ?? []);
+        setSavedLoading(false);
+      });
+    return () => { active = false; };
+  }, [userId]);
+
+  async function removeSaved(skillId: string) {
+    if (!userId) return;
+    setRemovingId(skillId);
+    const {data,error} = await supabase.from('bookmarks').delete().eq('user_id', userId)
+      .eq('target_type', 'skill').eq('target_id', skillId).select('id');
+    setRemovingId(null);
+    if (error || !data?.length) { toast.error('Could not remove the saved skill.'); return; }
+    setSavedIds(ids => ids.filter(id => id !== skillId));
+    toast.success('Removed from saved skills.');
+  }
+
+  function toggleSaved() {
+    if (!userId) { navigate('/auth?next=/skills%3Fsaved%3D1'); return; }
+    const next = new URLSearchParams(searchParams);
+    if (savedOnly) next.delete('saved'); else next.set('saved','1');
+    setSearchParams(next);
+  }
 
   const selectedCategory = searchParams.get('category') || '';
 
@@ -100,7 +146,7 @@ const AllSkills = () => {
       (skill.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (skill.category || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (skill.ownerName || '').toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesSearch && (!savedOnly || savedIds.includes(skill.id));
   });
 
   // Group skills by category
@@ -141,6 +187,9 @@ const AllSkills = () => {
                 <p className="text-muted-foreground text-xs sm:text-sm">Browse all available skills and find the perfect talent</p>
               </div>
             </div>
+            <Button variant="outline" onClick={toggleSaved} aria-pressed={savedOnly}>
+              {savedOnly ? 'Show all skills' : 'Saved skills'}
+            </Button>
           </div>
         </div>
       </header>
@@ -196,7 +245,7 @@ const AllSkills = () => {
       {/* Skills by Category */}
       <section className="pb-12 px-4 relative z-10">
         <div className="container mx-auto">
-          {loading ? (
+          {loading || (savedOnly && savedLoading) ? (
             <div className="text-center py-12">
               <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
               <p className="text-muted-foreground">Loading skills...</p>
@@ -225,6 +274,10 @@ const AllSkills = () => {
                             <IconComponent className="h-6 w-6 text-primary" />
                           </div>
                           <CardTitle className="text-lg text-foreground">{skill.name}</CardTitle>
+                          {savedOnly && <Button variant="outline" size="sm" disabled={removingId === skill.id}
+                            onClick={event => { event.stopPropagation(); void removeSaved(skill.id); }}>
+                            Remove from saved
+                          </Button>}
                           {skill.description && (
                             <CardDescription className="text-muted-foreground line-clamp-2">
                               {skill.description}
@@ -253,13 +306,13 @@ const AllSkills = () => {
       </section>
 
       {/* Empty State */}
-      {!loading && filteredSkills.length === 0 && (
+      {!loading && !savedLoading && filteredSkills.length === 0 && (
         <div className="text-center py-12 relative z-10">
           <h3 className="text-xl font-semibold mb-2 text-foreground">
-            {allSkills.length === 0 ? 'No skills posted yet' : 'No skills found'}
+            {savedOnly ? 'No saved skills found' : allSkills.length === 0 ? 'No skills posted yet' : 'No skills found'}
           </h3>
           <p className="text-muted-foreground mb-4">
-            {allSkills.length === 0
+            {savedOnly ? 'Save skills from their detail pages to find them here.' : allSkills.length === 0
               ? 'Be the first RNSITian to put a skill on the board.'
               : selectedCategory
                 ? `Nothing in ${selectedCategory} yet — be the first to offer.`

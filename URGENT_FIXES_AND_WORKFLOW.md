@@ -59,11 +59,11 @@ Database migration `20261121095845_enforce_direct_message_consent.sql` is live. 
 
 ### 6. Check authentication configuration — high
 
-- [~] A Before User Created hook has been prepared for the campus email domain. The hosted Auth hook must be enabled in Supabase and tested with a valid inbox and invalid domain before it enforces signup restrictions.
-- [ ] Confirm the intended email-verification behavior and test signups with valid and invalid domains.
-- [ ] Review and, if appropriate for the project's plan and requirements, enable leaked-password protection.
+- [x] Enabled the Before User Created hook in QA and the main project. Direct invalid-domain signup was rejected in both, and the function accepts campus-domain input. A real valid-inbox signup still needs end-to-end verification.
+- [ ] Enable email confirmation and test a valid signup after configuring custom SMTP. Confirmation is currently disabled, so the signup domain check alone does not prove ownership of an RNSIT address.
+- [ ] Leaked-password protection is unavailable on the current Free plan. Revisit it if the project is upgraded.
 
-**Evidence:** The domain check is present in frontend code, which can be bypassed; live server-side domain enforcement has not yet been established. Supabase Security Advisor reported leaked-password protection disabled.
+**Verified 29 November 2026:** The campus-domain hook is enabled and rejects invalid domains. Email confirmation and custom SMTP are disabled. Supabase lists leaked-password protection as a Pro feature.
 
 ## After the urgent fixes
 

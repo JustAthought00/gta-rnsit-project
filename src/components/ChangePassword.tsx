@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -17,9 +17,9 @@ export default function ChangePassword() {
   <h3 id="password-heading" className="font-medium">Change password</h3>
   <p className="text-sm text-muted-foreground">If you received an initial shared password, replace it with your own.</p>
   <Label htmlFor="new-account-password">New password</Label>
-  <Input id="new-account-password" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} />
+  <PasswordInput id="new-account-password" fieldLabel="new password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} />
   <Label htmlFor="confirm-account-password">Confirm new password</Label>
-  <Input id="confirm-account-password" type="password" autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} />
+  <PasswordInput id="confirm-account-password" fieldLabel="password confirmation" autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} />
   <Button type="button" disabled={busy || !password || !confirmation} onClick={save}>{busy?'Updating…':'Change password'}</Button>
  </section>;
 }

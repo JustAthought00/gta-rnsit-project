@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Mail, Lock, User, CheckCircle, ArrowLeft, KeyRound, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -370,34 +371,32 @@ const Auth = () => {
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="new-password" className="text-foreground">New Password</Label>
-                <div className="relative">
-                  <KeyRound className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="new-password"
-                    type="password"
-                    placeholder="Enter new password (min 6 chars)"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="pl-10 bg-card/50 border-primary/20 focus:border-primary/50"
-                    required
-                  />
-                </div>
+                <PasswordInput
+                  id="new-password"
+                  icon={KeyRound}
+                  autoComplete="new-password"
+                  fieldLabel="new password"
+                  placeholder="Enter new password (min 6 chars)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="bg-card/50 border-primary/20 focus:border-primary/50"
+                  required
+                />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="confirm-password" className="text-foreground">Confirm New Password</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="confirm-password"
-                    type="password"
-                    placeholder="Confirm new password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="pl-10 bg-card/50 border-primary/20 focus:border-primary/50"
-                    required
-                  />
-                </div>
+                <PasswordInput
+                  id="confirm-password"
+                  icon={Lock}
+                  autoComplete="new-password"
+                  fieldLabel="password confirmation"
+                  placeholder="Confirm new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="bg-card/50 border-primary/20 focus:border-primary/50"
+                  required
+                />
               </div>
 
               <Button type="submit" className="w-full plasma-button text-primary-foreground" disabled={isLoading}>
@@ -447,18 +446,16 @@ const Auth = () => {
                           Forgot password?
                         </button>
                       </div>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="signin-password"
-                          type="password"
-                          placeholder="Enter your password"
-                          value={signInData.password}
-                          onChange={(e) => setSignInData({ ...signInData, password: e.target.value })}
-                          className="pl-10 bg-card/50 border-primary/20 focus:border-primary/50"
-                          required
-                        />
-                      </div>
+                      <PasswordInput
+                        id="signin-password"
+                        icon={Lock}
+                        autoComplete="current-password"
+                        placeholder="Enter your password"
+                        value={signInData.password}
+                        onChange={(e) => setSignInData({ ...signInData, password: e.target.value })}
+                        className="bg-card/50 border-primary/20 focus:border-primary/50"
+                        required
+                      />
                     </div>
 
                     <Button type="submit" className="w-full plasma-button text-primary-foreground" disabled={isLoading}>
@@ -503,18 +500,16 @@ const Auth = () => {
 
                     <div className="space-y-2">
                       <Label htmlFor="signup-password" className="text-foreground">Password</Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="signup-password"
-                          type="password"
-                          placeholder="Create a password (min 6 chars)"
-                          value={signUpData.password}
-                          onChange={(e) => setSignUpData({ ...signUpData, password: e.target.value })}
-                          className="pl-10 bg-card/50 border-primary/20 focus:border-primary/50"
-                          required
-                        />
-                      </div>
+                      <PasswordInput
+                        id="signup-password"
+                        icon={Lock}
+                        autoComplete="new-password"
+                        placeholder="Create a password (min 6 chars)"
+                        value={signUpData.password}
+                        onChange={(e) => setSignUpData({ ...signUpData, password: e.target.value })}
+                        className="bg-card/50 border-primary/20 focus:border-primary/50"
+                        required
+                      />
                     </div>
 
                     <div className="space-y-2">

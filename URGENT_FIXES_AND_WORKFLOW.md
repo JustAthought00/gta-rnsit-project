@@ -12,7 +12,7 @@ This document is the working checklist for securing and improving GTA together. 
 - [x] Preserve normal profile saves and trusted administrator/service-role assignments. Existing moderation policies continue reading the now-protected role.
 - [x] Remove the frontend role selector and role field from profile saves; update the faculty dashboard guidance (local code completed, not deployed).
 - [x] Run database regression tests before and after applying the migration; all test data rolled back.
-- [ ] Deploy the frontend changes and verify the signed-in browser flows.
+- [~] Frontend deployed to the original project. Verify the signed-in browser flows.
 - [x] Replace the old accounts through the user-authorized fresh start. Provision 54 CSE directory faculty accounts and grant only the CSE HoD authority to approve future faculty in that department. See `docs/FACULTY_ONBOARDING.md`.
 
 **Applied 15 November 2026:** `supabase/migrations/20261115124000_protect_profile_roles.sql` is recorded in live migration history. Regression checks are in `supabase/tests/profile_role_security.sql`. Details and administrator guidance: `docs/PROFILE_ROLE_SECURITY.md`.
@@ -26,7 +26,7 @@ This document is the working checklist for securing and improving GTA together. 
 - [x] Prevent an activity owner from changing their own approval status, including faculty approving their own pending events.
 - [x] Preserve creation and editing; an approved event edited by its owner returns to pending. Faculty-created events can initially be published immediately, as requested.
 - [x] Test student creation, attempted self-approval, faculty approval/rejection, faculty self-approval and edits after approval using rollback fixtures.
-- [ ] Deploy the updated event messages and review queue, and verify browser flows. Pending-event privacy remains open in item 3.
+- [~] Updated event messages and review queue deployed. Verify signed-in browser flows.
 - [x] Permit an organizer to request a specific faculty reviewer and enforce that selection at the database. Unassigned requests remain available to faculty generally. Local selector and queue changes still need deployment and browser verification; see `docs/EVENT_APPROVAL_PLAN.md`.
 
 **Implemented 21 November 2026:** a live database trigger protects approval and ownership on inserts and updates. Local frontend changes hide the reviewer's own pending events and detect stale decisions. Details, verification, and rollback notes: `docs/EVENT_APPROVAL_PLAN.md`. The migration was applied without a manual backup; no existing event rows were present.
@@ -40,14 +40,14 @@ This document is the working checklist for securing and improving GTA together. 
 - [x] Restrict reviews and registrations of unapproved events and verify the review policy with rollback fixtures.
 - [ ] Protect public event-photo storage. Existing activity photos use publicly accessible URLs.
 
-**Status 21 November 2026:** event and participant row visibility is protected by live RLS policies and covered by `supabase/tests/activity_visibility.sql`. Profile email exposure remains open. Event photos reside in public storage and may remain accessible to anyone who knows their URLs; related review and joining policies still need review. No frontend deployment was needed for the RLS change, but browser end-to-end verification remains outstanding. No manual backup was taken for this reversible policy change; no event rows existed at inspection time.
+**Status 30 November 2026:** event and participant row visibility is protected by live RLS policies. Anonymous profile email access is blocked in the original database and the privacy regression passed. Event photos reside in public storage and may remain accessible to anyone who knows their URLs. Signed-in browser verification remains outstanding. No manual backup was taken for the production migrations. The original project had no event rows or activity photo objects at inspection time.
 
 ### 4. Enforce messaging consent and message integrity — high
 
 - [x] Require an accepted connection before either participant can send a direct message. Only the recipient can accept or decline a pending request.
 - [x] Allow recipients to mark messages as read and restrict edits to message content and identity.
 - [x] Verify requests, decline and resend, acceptance, two-way messages and read receipts with temporary accounts in a rolled-back database test.
-- [ ] Verify the profile, skill and message-search entry points in two browser sessions, then deploy the frontend.
+- [~] Frontend deployed. Verify the profile, skill and message-search entry points in two browser sessions.
 
 Database migration `20261121095845_enforce_direct_message_consent.sql` is live. The updated messaging interface is local. Browser checks confirmed requests from profiles, skill pages and message search and two-way messaging after acceptance. The sender’s open chat now refreshes after acceptance through a connection status subscription. Verified with two browser sessions.
 

@@ -38,9 +38,9 @@ This document is the working checklist for securing and improving GTA together. 
 - [x] Review existing frontend event queries for compatibility. Owners can see rejected events on their profile; faculty can access the review queue. Browser verification remains outstanding.
 - [x] Test access using database roles and synthetic identities for anonymous visitors, the owner, another student, and faculty. Tests rolled back all fixtures.
 - [x] Restrict reviews and registrations of unapproved events and verify the review policy with rollback fixtures.
-- [ ] Protect public event-photo storage. Existing activity photos use publicly accessible URLs.
+- [x] Event photos use a private bucket and short-lived links. Event visibility controls access. The organizer can preview an uploaded photo before saving the event.
 
-**Status 30 November 2026:** event and participant row visibility is protected by live RLS policies. Anonymous profile email access is blocked in the original database and the privacy regression passed. Event photos reside in public storage and may remain accessible to anyone who knows their URLs. Signed-in browser verification remains outstanding. No manual backup was taken for the production migrations. The original project had no event rows or activity photo objects at inspection time.
+**Status 30 November 2026:** event and participant row visibility is protected by live RLS policies. Anonymous profile email access is blocked in the original database and the privacy regression passed. Event photos are stored privately. A scheduled worker removes photos after their event is deleted or their photo is replaced. Signed-in browser verification remains outstanding. No manual backup was taken for the production migrations. The original project had no event rows or activity photo objects at inspection time.
 
 ### 4. Enforce messaging consent and message integrity — high
 
@@ -79,7 +79,7 @@ Database migration `20261121095845_enforce_direct_message_consent.sql` is live. 
 - [x] Show club, department and role on account and profile badges. Removing the appointment removes its tag.
 - [x] Club faculty and heads assign or remove member tags by confirmed student email. Run `python scripts/clubs/verify.py` from the repository root to check the retained QA accounts. Launch the QA frontend with `npm run dev -- --mode qa --port 4181`. The local account file is `club-qa-credentials.local`.
 - [x] Organizers can request a review by a designated head of the event’s club. Heads cannot review their own events, another club’s events, or another reviewer’s requests. Events requesting a subgroup still go to a professor. Tested in QA and migration `20261129130916_club_head_event_review.sql` applied to the original project on 30 November 2026. Production browser verification remains outstanding.
-- [x] New events require an end time. A scheduled job deletes ended events and database-linked registrations, reviews, and activity chats. Existing events without an end time remain until one is set. Registration deadlines only close registration. Event photo objects may remain in storage.
+- [x] New events require an end time. A scheduled job deletes ended events and database-linked registrations, reviews, and activity chats. Existing events without an end time remain until one is set. Registration deadlines only close registration. A scheduled worker removes associated event photo objects through the Storage API. Unused uploads that were never attached to an event may require separate cleanup.
 - [ ] Verify in the browser that a connection created through message search can be opened before the first message. The local conversation list now includes connections with no messages.
 - [x] Refresh skill requests through Realtime and show incoming requests and decisions in notifications, with a 30-second refresh fallback. Read state is stored per browser.
 - [x] Show saved skills on the skills page and allow removing them. Verified with QA browser sessions.

@@ -1,6 +1,6 @@
 # Profile email visibility
 
-Status: frontend changes and migration prepared locally; **not deployed**. The live database continues to expose profile emails to anonymous callers until rollout is completed.
+Status: deployed to the original project on 30 November 2026. Database privacy regression passed, and the public people directory loaded. Signed-in browser verification remains outstanding.
 
 ## Agreed behavior
 
@@ -25,4 +25,4 @@ Do not apply this migration before updating the deployed frontend: the existing 
 
 ## Evidence and limitations
 
-The migration was tested in a transaction that rolled back: anonymous public-field access worked, direct and RPC email access was denied to anonymous callers, students and faculty could use the lookup, and users without qualifying profiles were denied. Existing profile role, event approval, and assigned reviewer database suites passed in separate rollback trials with this migration. Local production build and TypeScript checks passed. The migration has not been installed in production, and full browser/API end-to-end tests remain outstanding.
+The migration was tested in a transaction that rolled back: anonymous public-field access worked, direct and RPC email access was denied to anonymous callers, students and faculty could use the lookup, and users without qualifying profiles were denied. Existing profile role, event approval, and assigned reviewer database suites passed in separate rollback trials with this migration. Local production build and TypeScript checks passed. The migration is installed in production. The database regression passed after rollout. Full signed-in browser verification remains outstanding.

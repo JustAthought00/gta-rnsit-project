@@ -20,10 +20,13 @@ const Auth = () => {
   const rawNext = searchParams.get('next') ?? '';
   const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
   const modeParam = searchParams.get('mode');
+  const linkError = new URLSearchParams(window.location.hash.slice(1)).has('error');
 
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('signin');
-  const [viewMode, setViewMode] = useState<AuthViewMode>(modeParam === 'reset' ? 'reset_password' : 'main');
+  const [viewMode, setViewMode] = useState<AuthViewMode>(
+    modeParam === 'reset' ? (linkError ? 'forgot' : 'reset_password') : 'main',
+  );
 
   const [signInData, setSignInData] = useState({ email: '', password: '' });
   const [signUpData, setSignUpData] = useState({
@@ -46,6 +49,13 @@ const Auth = () => {
   // must not bounce the user into the app before the signup handler has
   // decided what to show.
   const suppressAuthRedirect = useRef(false);
+
+  useEffect(() => {
+    if (linkError) {
+      toast.error('This email link is invalid or has expired. Please request a new one.');
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, [linkError]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {

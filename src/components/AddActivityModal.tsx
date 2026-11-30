@@ -531,7 +531,7 @@ const AddActivityModal = ({ isOpen, onClose, onActivityAdded, activityToEdit }: 
               />
               <CalendarClock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             </div>
-            <p className="text-xs text-muted-foreground mt-1">If set, registration closes at this time and the activity won't appear publicly afterwards.</p>
+            <p className="text-xs text-muted-foreground mt-1">If set, registration closes at this time. The activity remains visible until it ends.</p>
           </div>
 
           <div>

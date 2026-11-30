@@ -1,3 +1,4 @@
+import ActivityPhoto from '@/components/ActivityPhoto';
 import { Search, Users, Calendar, Zap, Code, Camera, Music, Palette, PenTool, Video, Mic, Briefcase, Globe, TrendingUp, Moon, Sun, MessageCircle, Plus, User as UserIcon, ChevronLeft, ChevronRight, Menu, X, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -916,8 +917,7 @@ className="crystal-card cursor-pointer"
                           src={skill.owner_banner}
                           alt=""
                           className="w-full h-full object-cover object-center pointer-events-none"
-                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                        />
+                          />
                         <div className="absolute inset-0 bg-gradient-to-l from-background/10 via-background/40 to-background" />
                       </div>
                     ) : null}
@@ -1048,11 +1048,10 @@ className="crystal-card cursor-pointer"
                 >
                   <div className={`h-32 md:h-40 relative flex items-center justify-center ${activity.photo_url ? '' : 'bg-gradient-to-br from-primary/30 via-accent/20 to-primary/10'}`}>
                     {activity.photo_url ? (
-                      <img
-                        src={activity.photo_url}
+                      <ActivityPhoto
+                        url={activity.photo_url}
                         alt={activity.title || 'Activity'}
                         className="w-full h-full object-cover pointer-events-none"
-                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       />
                     ) : (
                       <Calendar className="h-12 w-12 md:h-14 md:w-14 text-primary/70 group-hover:scale-110 transition-all duration-300" />

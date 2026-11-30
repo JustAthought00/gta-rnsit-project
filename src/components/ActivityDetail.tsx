@@ -1,3 +1,4 @@
+import ActivityPhoto from '@/components/ActivityPhoto';
 import { ActivitySubgroup } from './ActivitySubgroups';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users, Calendar, MapPin, Clock, Crown, MessageCircle, Pencil, Trash2, UserCheck, UserMinus, Star } from 'lucide-react';
@@ -346,8 +347,8 @@ const ActivityDetail = () => {
       <section className="relative z-10">
         <div className={`h-48 relative flex items-center justify-center ${dbActivity?.photo_url ? '' : 'bg-gradient-to-br from-primary/30 via-accent/20 to-primary/10'}`}>
           {dbActivity?.photo_url ? (
-            <img
-              src={dbActivity.photo_url}
+            <ActivityPhoto
+              url={dbActivity.photo_url}
               alt={dbActivity.title || 'Activity'}
               className="w-full h-full object-cover"
             />

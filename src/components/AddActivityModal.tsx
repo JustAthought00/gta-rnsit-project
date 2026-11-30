@@ -1,3 +1,4 @@
+import ActivityPhoto from '@/components/ActivityPhoto';
 import { useState, useEffect, useRef } from 'react';
 import { X, Users, User as UserIcon, ImagePlus, Trash2, CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -383,7 +384,7 @@ const AddActivityModal = ({ isOpen, onClose, onActivityAdded, activityToEdit }: 
             <div className="mt-1.5 relative h-36 rounded-md overflow-hidden border border-border bg-muted/40 flex items-center justify-center">
               {formData.photoUrl ? (
                 <>
-                  <img src={formData.photoUrl} alt="Activity cover" className="w-full h-full object-cover" />
+                  <ActivityPhoto url={formData.photoUrl} alt="Activity cover" className="w-full h-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, photoUrl: '' })}

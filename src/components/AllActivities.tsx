@@ -1,3 +1,4 @@
+import ActivityPhoto from '@/components/ActivityPhoto';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Globe, Code, BookOpen, Palette, Dumbbell, Coffee, Briefcase, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -183,11 +184,10 @@ const AllActivities = () => {
                   >
                     <div className={`h-24 relative flex items-center justify-center ${activity.photo_url ? '' : 'bg-gradient-to-br from-primary/30 via-accent/20 to-primary/10'}`}>
                       {activity.photo_url ? (
-                        <img
-                          src={activity.photo_url}
+                        <ActivityPhoto
+                          url={activity.photo_url}
                           alt={activity.title || 'Activity'}
                           className="w-full h-full object-cover pointer-events-none"
-                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
                         />
                       ) : (
                         <IconComponent className="h-10 w-10 text-primary/70 group-hover:scale-110 transition-all duration-300" />
